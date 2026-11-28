@@ -2050,6 +2050,10 @@ a,
   margin-top:24px;
   border:2px solid rgba(80,50,25,.3);
 }
+.ho-document-description{
+  margin-top:24px;
+  white-space:pre-line;
+}
 .ho-audio-player{
   display:block;
   width:min(100%,460px);
@@ -4266,6 +4270,22 @@ P L 3 島名志吉右衛門。村長。
 // ===== 今後の変更箇所：PLごとに4つの資料を別々に指定 =====
 // PDFを配布する場合は {title:'マップについて', text:'説明', url:'materials/pl1-map.pdf'} のように url を追加。
 // URLはこのHTMLから見た相対パス。PDFは同じサイトに配置してください。
+// 画像はHTMLと同じフォルダに配置。別の場所に置いた場合はここでパスを変更してください。
+// 実際の拡張子がPNG以外の場合も、候補のJPEG・WebPを順に試して表示します。
+const VILLAGE_MAP_IMAGE = {
+  title:'村全体のマップ', url:'map.png',
+  fallbackUrls:['map.jpg','map.jpeg','map.webp','map.PNG','map.JPG']
+};
+const SCENE_IMAGES = [
+  {
+    title:'現場の間取り図', url:'image genba.png',
+    fallbackUrls:['image genba.jpg','image genba.jpeg','image genba.webp','image genba.PNG','image genba.JPG']
+  },
+  {
+    title:'公民館の間取り図', url:'image kouminnkan.png',
+    fallbackUrls:['image kouminnkan.jpg','image kouminnkan.jpeg','image kouminnkan.webp','image kouminnkan.PNG','image kouminnkan.JPG']
+  }
+];
 const FIRST_SHEET_DATA = {
   pl1: [
     // ここに本文入れるんだよ！【PL1・個別HO】（本文は上のADDITIONAL_HO.pl1.text）
@@ -4273,9 +4293,9 @@ const FIRST_SHEET_DATA = {
     // ここに本文入れるんだよ！【PL1・情報整理資料】
     {title:'情報整理資料', text:'PL1用の情報整理資料の本文をここに入れてください。'},
     // ここに本文入れるんだよ！【PL1・マップについて】
-    {title:'マップについて', text:'PL1用のマップ資料の本文をここに入れてください。'},
+    {title:'マップについて', text:'PL1用のマップ資料の本文をここに入れてください。', files:[VILLAGE_MAP_IMAGE], mediaFirst:true},
     // ここに本文入れるんだよ！【PL1・現場情報】
-    {title:'現場情報', text:'PL1用の現場情報の本文をここに入れてください。'}
+    {title:'現場情報', text:'PL1用の現場情報の本文をここに入れてください。', files:SCENE_IMAGES, mediaFirst:true}
   ],
   pl2: [
     // ここに本文入れるんだよ！【PL2・個別HO】（本文は上のADDITIONAL_HO.pl2.text）
@@ -4283,9 +4303,9 @@ const FIRST_SHEET_DATA = {
     // ここに本文入れるんだよ！【PL2・情報整理資料】
     {title:'情報整理資料', text:'PL2用の情報整理資料の本文をここに入れてください。'},
     // ここに本文入れるんだよ！【PL2・マップについて】
-    {title:'マップについて', text:'PL2用のマップ資料の本文をここに入れてください。'},
+    {title:'マップについて', text:'PL2用のマップ資料の本文をここに入れてください。', files:[VILLAGE_MAP_IMAGE], mediaFirst:true},
     // ここに本文入れるんだよ！【PL2・現場情報】
-    {title:'現場情報', text:'PL2用の現場情報の本文をここに入れてください。'}
+    {title:'現場情報', text:'PL2用の現場情報の本文をここに入れてください。', files:SCENE_IMAGES, mediaFirst:true}
   ],
   pl3: [
     // ここに本文入れるんだよ！【PL3・個別HO】（本文は上のADDITIONAL_HO.pl3.text）
@@ -4295,7 +4315,7 @@ const FIRST_SHEET_DATA = {
     // ここに本文入れるんだよ！【PL3・マップについて】
     {title:'マップについて', text:'PL3用のマップ資料の本文をここに入れてください。'},
     // ここに本文入れるんだよ！【PL3・現場情報】
-    {title:'現場情報', text:'PL3用の現場情報の本文をここに入れてください。'}
+    {title:'現場情報', text:'PL3用の現場情報の本文をここに入れてください。', files:SCENE_IMAGES, mediaFirst:true}
   ],
   pl4: [
     // ここに本文入れるんだよ！【PL4・個別HO】（本文は上のADDITIONAL_HO.pl4.text）
@@ -4303,9 +4323,9 @@ const FIRST_SHEET_DATA = {
     // ここに本文入れるんだよ！【PL4・情報整理資料】
     {title:'情報整理資料', text:'PL4用の情報整理資料の本文をここに入れてください。'},
     // ここに本文入れるんだよ！【PL4・マップについて】
-    {title:'マップについて', text:'PL4用のマップ資料の本文をここに入れてください。'},
+    {title:'マップについて', text:'PL4用のマップ資料の本文をここに入れてください。', files:[VILLAGE_MAP_IMAGE], mediaFirst:true},
     // ここに本文入れるんだよ！【PL4・現場情報】
-    {title:'現場情報', text:'PL4用の現場情報の本文をここに入れてください。'}
+    {title:'現場情報', text:'PL4用の現場情報の本文をここに入れてください。', files:SCENE_IMAGES, mediaFirst:true}
   ]
 };
 
@@ -4530,7 +4550,9 @@ function addDocumentMedia(container,doc){
   if(doc.url) assets.push({title:doc.title,url:doc.url});
   if(Array.isArray(doc.files)) assets.push(...doc.files);
   for(const asset of assets){
-    const url = safeDocumentUrl(asset.url);
+    const possibleUrls = [asset.url, ...(Array.isArray(asset.fallbackUrls) ? asset.fallbackUrls : [])]
+      .map(safeDocumentUrl).filter(Boolean);
+    const url = possibleUrls[0];
     if(!url) continue;
     const extension = new URL(url).pathname.split('.').pop().toLowerCase();
     if(['jpg','jpeg','png','gif','webp'].includes(extension)){
@@ -4543,6 +4565,14 @@ function addDocumentMedia(container,doc){
       img.src = url;
       img.alt = asset.title || doc.title || '画像資料';
       img.loading = 'lazy';
+      let imageIndex = 0;
+      img.addEventListener('error',()=>{
+        imageIndex++;
+        if(imageIndex < possibleUrls.length){
+          img.src = possibleUrls[imageIndex];
+          preview.href = possibleUrls[imageIndex];
+        }
+      });
       preview.appendChild(img);
       container.appendChild(preview);
     }else if(['mp3','wav','ogg','m4a','aac'].includes(extension)){
@@ -4560,6 +4590,21 @@ function addDocumentMedia(container,doc){
   }
 }
 
+function renderDocumentWithMedia(container,doc){
+  const description = doc.text || '配布資料をご確認ください。';
+  if(doc.mediaFirst){
+    container.replaceChildren();
+    addDocumentMedia(container,doc);
+    const note = document.createElement('div');
+    note.className = 'ho-document-description';
+    note.textContent = description;
+    container.appendChild(note);
+  }else{
+    container.textContent = description;
+    addDocumentMedia(container,doc);
+  }
+}
+
 function showHOByIndex(index){
   if(!selectedCharacter) return;
   const ho = HO_DATA[selectedCharacter][index];
@@ -4568,8 +4613,8 @@ function showHOByIndex(index){
   clearHOActive();
   const items = document.querySelectorAll('.ho-item');
   if(items[index]) items[index].classList.add('active');
-  showContent(ho.title, ho.text || '配布資料をご確認ください。');
-  addDocumentMedia(document.getElementById('hoText'),ho);
+  showContent(ho.title,'');
+  renderDocumentWithMedia(document.getElementById('hoText'),ho);
 }
 
 function updateNextButton(){
@@ -5144,8 +5189,7 @@ function showClearReviewHO(characterId,index){
     button.classList.toggle('active',i===index));
   document.getElementById('clearReviewTitle').textContent = characterId.toUpperCase()+'：'+ho.title;
   const text = document.getElementById('clearReviewText');
-  text.textContent = ho.text || '配布資料をご確認ください。';
-  addDocumentMedia(text,ho);
+  renderDocumentWithMedia(text,ho);
   const panel = document.querySelector('.clear-review-content');
   if(panel) panel.scrollTop = 0;
 }
