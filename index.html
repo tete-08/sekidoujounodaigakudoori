@@ -2180,6 +2180,77 @@ a,
   }
 }
 
+/* ===== スマホ：本文に重ねず、HO一覧をページ内で開閉する ===== */
+@media(max-width:900px){
+  body.mobile-ho-menu-open{overflow:auto}
+  #hoPage.mobile-menu-active{z-index:2}
+
+  #hoPage .ho-layout{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  #hoPage .mobile-ho-toggle{
+    display:flex;
+    position:sticky;
+    top:12px;
+    left:auto;
+    right:auto;
+    bottom:auto;
+    z-index:30;
+    box-sizing:border-box;
+    width:100%;
+    max-width:none;
+    min-height:58px;
+    margin:0;
+    font-size:17px;
+    border-radius:8px;
+  }
+  #hoPage .ho-sidebar{
+    display:none;
+    position:static;
+    top:auto;
+    bottom:auto;
+    left:auto;
+    width:100%;
+    max-width:100%;
+    height:auto;
+    max-height:min(76dvh,650px);
+    box-sizing:border-box;
+    padding:18px 16px;
+    transform:none;
+    visibility:visible;
+    pointer-events:auto;
+    transition:none;
+    box-shadow:0 4px 14px rgba(0,0,0,.4);
+  }
+  #hoPage .ho-sidebar.mobile-open{
+    display:flex;
+    position:static;
+    left:auto;
+    transform:none;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  #hoPage .mobile-ho-close{
+    position:static;
+    align-self:flex-end;
+    margin:0 0 8px;
+  }
+  #hoPage .mobile-ho-overlay,
+  #hoPage .mobile-ho-overlay.mobile-open{
+    display:none !important;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  #hoPage .ho-paper{
+    width:100%;
+    min-width:0;
+    min-height:0;
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
 </style>
 </head>
 <body>
@@ -6417,7 +6488,8 @@ loadLateralQuizzesFromExcel();
     button.textContent = 'HO一覧';
     button.setAttribute('aria-controls','discussionMenu');
     button.setAttribute('aria-expanded','false');
-    document.body.appendChild(button);
+    // ページ内のHO一覧ボタンに変更。本文のボタンを覆わない位置へ置く。
+    hoPage.querySelector('.ho-layout').insertBefore(button,sidebar);
 
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
@@ -6428,12 +6500,13 @@ loadLateralQuizzesFromExcel();
 
     function setMenuOpen(isOpen){
       sidebar.classList.toggle('mobile-open',isOpen);
-      overlay.classList.toggle('mobile-open',isOpen);
-      hoPage.classList.toggle('mobile-menu-active',isOpen);
-      document.body.classList.toggle('mobile-ho-menu-open',isOpen);
+      // 背景の暗いオーバーレイは使わない。
+      overlay.classList.remove('mobile-open');
+      hoPage.classList.remove('mobile-menu-active');
+      document.body.classList.remove('mobile-ho-menu-open');
       button.textContent = isOpen ? '閉じる' : 'HO一覧';
       button.setAttribute('aria-expanded',String(isOpen));
-      overlay.setAttribute('aria-hidden',String(!isOpen));
+      overlay.setAttribute('aria-hidden','true');
     }
     function closeMenu(){setMenuOpen(false)}
     function openMenu(){setMenuOpen(true)}
