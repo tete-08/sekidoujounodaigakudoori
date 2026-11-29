@@ -2180,74 +2180,87 @@ a,
   }
 }
 
-/* ===== スマホ：本文に重ねず、HO一覧をページ内で開閉する ===== */
+/* ===== スマホ：HO一覧は左からスライド表示（本文の操作を妨げない） ===== */
 @media(max-width:900px){
-  body.mobile-ho-menu-open{overflow:auto}
-  #hoPage.mobile-menu-active{z-index:2}
-
-  #hoPage .ho-layout{
-    display:flex;
-    flex-direction:column;
-    gap:12px;
-  }
+  body.mobile-ho-menu-open{overflow:hidden}
+  #hoPage.mobile-menu-active{z-index:10000}
+  #hoPage .ho-layout{display:block}
   #hoPage .mobile-ho-toggle{
     display:flex;
-    position:sticky;
-    top:12px;
-    left:auto;
+    position:fixed;
+    top:auto;
     right:auto;
-    bottom:auto;
-    z-index:30;
+    left:calc(12px + env(safe-area-inset-left));
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    z-index:100000;
     box-sizing:border-box;
-    width:100%;
-    max-width:none;
-    min-height:58px;
+    width:132px;
+    max-width:calc(100vw - 24px);
+    min-height:52px;
     margin:0;
-    font-size:17px;
+    font-size:15px;
     border-radius:8px;
   }
   #hoPage .ho-sidebar{
-    display:none;
-    position:static;
-    top:auto;
-    bottom:auto;
-    left:auto;
-    width:100%;
-    max-width:100%;
-    height:auto;
-    max-height:min(76dvh,650px);
+    display:flex;
+    position:fixed;
+    top:0;
+    bottom:0;
+    left:0;
+    width:min(88vw,360px);
+    max-width:calc(100vw - 36px);
+    height:100dvh;
+    max-height:none;
     box-sizing:border-box;
-    padding:18px 16px;
-    transform:none;
-    visibility:visible;
-    pointer-events:auto;
-    transition:none;
-    box-shadow:0 4px 14px rgba(0,0,0,.4);
+    padding:calc(76px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    background:#1b100c;
+    color:#f6ead2;
+    transform:translate3d(-110%,0,0);
+    visibility:hidden;
+    pointer-events:none;
+    transition:transform .25s ease,visibility .25s ease;
+    box-shadow:0 0 32px rgba(0,0,0,.8);
+    z-index:100002;
   }
   #hoPage .ho-sidebar.mobile-open{
-    display:flex;
-    position:static;
-    left:auto;
-    transform:none;
+    transform:translate3d(0,0,0);
     visibility:visible;
     pointer-events:auto;
   }
   #hoPage .mobile-ho-close{
-    position:static;
-    align-self:flex-end;
-    margin:0 0 8px;
+    position:absolute;
+    top:calc(18px + env(safe-area-inset-top));
+    right:18px;
+    margin:0;
   }
-  #hoPage .mobile-ho-overlay,
-  #hoPage .mobile-ho-overlay.mobile-open{
-    display:none !important;
+  #hoPage .mobile-ho-overlay{
+    display:block;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.68);
+    z-index:100001;
     visibility:hidden;
+    opacity:0;
     pointer-events:none;
+    transition:opacity .2s ease,visibility .2s ease;
+  }
+  #hoPage .mobile-ho-overlay.mobile-open{
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+  }
+  #hoPage #discussionMenu{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
   }
   #hoPage .ho-paper{
     width:100%;
     min-width:0;
     min-height:0;
-    padding-bottom:calc(92px + env(safe-area-inset-bottom));
+    padding-bottom:calc(115px + env(safe-area-inset-bottom));
   }
 }
 
@@ -5656,8 +5669,6 @@ const AUTHOR_TEXT = `この度は「しましま村殺人事件」を遊んで�
 以下制作における与太話
 
 tete
-Web構築なんて何年ぶりだろうと思いながらソースコードを打ち始めました。
-オンラインマッチング機能、またこれに付随したタイマー同期機能でした。現在も実装には至っておりません。
 全体的に簡素なつくりになっているかとは思いますが、つつがなくプレイ出来ていることを願います。`;
 
 // ===== プレイヤー自身がボタンで進める進行管理 =====
@@ -6479,7 +6490,8 @@ loadLateralQuizzesFromExcel();
     const overlay = document.createElement('div');
     overlay.id = 'mobileHOOverlay';
     overlay.className = 'mobile-ho-overlay';
-    // サイドバーと同じ重なり順の中へ置き、暗い背景がメニューのタップを遮らないようにする。
+    overlay.setAttribute('aria-hidden','true');
+    // 背景だけを覆い、左側メニュー自身のタップは遮らない。
     hoPage.appendChild(overlay);
 
     const button = document.createElement('button');
@@ -6487,9 +6499,10 @@ loadLateralQuizzesFromExcel();
     button.className = 'mobile-ho-toggle';
     button.type = 'button';
     button.textContent = 'HO一覧';
-    button.setAttribute('aria-controls','discussionMenu');
+    sidebar.id = 'mobileHOSidebar';
+    button.setAttribute('aria-controls','mobileHOSidebar');
     button.setAttribute('aria-expanded','false');
-    // ページ内のHO一覧ボタンに変更。本文のボタンを覆わない位置へ置く。
+    // 左下の固定ボタンから、左側の資料一覧をスライド表示する。
     hoPage.querySelector('.ho-layout').insertBefore(button,sidebar);
 
     const closeButton = document.createElement('button');
@@ -6501,13 +6514,13 @@ loadLateralQuizzesFromExcel();
 
     function setMenuOpen(isOpen){
       sidebar.classList.toggle('mobile-open',isOpen);
-      // 背景の暗いオーバーレイは使わない。
-      overlay.classList.remove('mobile-open');
-      hoPage.classList.remove('mobile-menu-active');
-      document.body.classList.remove('mobile-ho-menu-open');
-      button.textContent = isOpen ? '閉じる' : 'HO一覧';
+      overlay.classList.toggle('mobile-open',isOpen);
+      hoPage.classList.toggle('mobile-menu-active',isOpen);
+      document.body.classList.toggle('mobile-ho-menu-open',isOpen);
+      button.textContent = 'HO一覧';
       button.setAttribute('aria-expanded',String(isOpen));
-      overlay.setAttribute('aria-hidden','true');
+      overlay.setAttribute('aria-hidden',String(!isOpen));
+      if(isOpen) closeButton.focus({preventScroll:true});
     }
     function closeMenu(){setMenuOpen(false)}
     function openMenu(){setMenuOpen(true)}
@@ -6524,7 +6537,7 @@ loadLateralQuizzesFromExcel();
     closeButton.addEventListener('click', closeMenu);
 
     document.addEventListener('click', function(event){
-      if(event.target.closest('.ho-item, .sidebar-back-button')){
+      if(sidebar.contains(event.target) && event.target.closest('.ho-item, .sidebar-back-button')){
         closeMenu();
       }
     });
@@ -6551,6 +6564,7 @@ loadLateralQuizzesFromExcel();
       document.body.classList.remove('mobile-ho-menu-open');
       button.textContent = 'HO一覧';
       button.setAttribute('aria-expanded','false');
+      if(overlay){ overlay.setAttribute('aria-hidden','true'); }
     }
   }
 
